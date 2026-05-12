@@ -1,0 +1,87 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  height: 100%;
+  background: radial-gradient(ellipse at top, #0b1030 0%, #02030a 55%, #000 100%);
+  color: #f7f7fb;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+}
+
+/* Thin scrollbars inside the HUD list */
+.hud-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.hud-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 199, 44, 0.35);
+  border-radius: 999px;
+}
+.hud-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Starfield backdrop */
+.starfield::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.6) 50%, transparent 51%),
+    radial-gradient(1px 1px at 80% 10%, rgba(255,255,255,0.5) 50%, transparent 51%),
+    radial-gradient(1px 1px at 30% 70%, rgba(255,255,255,0.35) 50%, transparent 51%),
+    radial-gradient(1px 1px at 60% 40%, rgba(255,255,255,0.45) 50%, transparent 51%),
+    radial-gradient(1px 1px at 90% 80%, rgba(255,255,255,0.55) 50%, transparent 51%),
+    radial-gradient(1px 1px at 15% 85%, rgba(255,255,255,0.4) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 45% 15%, rgba(255,255,255,0.5) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 75% 55%, rgba(255,255,255,0.35) 50%, transparent 51%);
+  background-size: 600px 600px;
+  opacity: 0.55;
+  z-index: 0;
+}
+
+/* Subtle grain */
+.grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px);
+  background-size: 3px 3px;
+  mix-blend-mode: overlay;
+  opacity: 0.35;
+  z-index: 1;
+}
+
+.hud-panel {
+  background: linear-gradient(180deg, rgba(10, 14, 40, 0.78) 0%, rgba(6, 8, 22, 0.85) 100%);
+  border: 1px solid rgba(255, 199, 44, 0.18);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+}
+
+.hud-input {
+  background: rgba(4, 6, 18, 0.85);
+  border: 1px solid rgba(255, 199, 44, 0.25);
+  color: #f7f7fb;
+}
+.hud-input::placeholder {
+  color: rgba(247, 247, 251, 0.45);
+}
+.hud-input:focus {
+  outline: none;
+  border-color: #FFC72C;
+  box-shadow: 0 0 0 3px rgba(255, 199, 44, 0.18);
+}
