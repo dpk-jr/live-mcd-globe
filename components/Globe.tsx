@@ -1,25 +1,21 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import dynamic from "next/dynamic";
 import type { McDonaldsLocation } from "@/lib/types";
-
-// react-globe.gl touches `window` on import — load it client-side only.
-const GlobeGL = dynamic(() => import("react-globe.gl"), {
-  ssr: false,
-  loading: () => <div className="h-full w-full" />,
-});
 
 type Props = {
   locations: McDonaldsLocation[];
   highlightId?: string | null;
   onHover?: (loc: McDonaldsLocation | null) => void;
   onSelect?: (loc: McDonaldsLocation | null) => void;
-  focus?: { lat: number; lng: number; altitude?: number } | null;
+  focus?: { lat: number; lng: number; altitude?: number; nonce?: number } | null;
 };
 
-// Use a GitHub-hosted night-earth texture. This path is the one react-globe.gl
-// examples reference and is served from unpkg's copy of the `three-globe` package.
+// react-globe.gl touches `window` on import, so we load it from an effect,
+// not via next/dynamic. This also guarantees the ref is attached to the real
+// component (next/dynamic's wrapper does not always forward refs cleanly).
+type GlobeGLComponent = React.ComponentType<Record<string, unknown> & { ref?: React.Ref<unknown> }>;
+
 const EARTH_NIGHT = "https://unpkg.com/three-globe/example/img/earth-night.jpg";
 const EARTH_TOPOLOGY = "https://unpkg.com/three-globe/example/img/earth-topology.png";
 
@@ -27,7 +23,21 @@ export default function Globe({ locations, highlightId, onHover, onSelect, focus
   const globeRef = useRef<any>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const [size, setSize] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
+  const [GlobeGL, setGlobeGL] = useState<GlobeGLComponent | null>(null);
   const [ready, setReady] = useState(false);
+
+  // Dynamic import so SSR never touches the three.js bundle.
+  useEffect(() => {
+    let cancelled = false;
+    import("react-globe.gl")
+      .then((mod) => {
+        if (!cancelled) setGlobeGL(() => mod.default as unknown as GlobeGLComponent);
+      })
+      .catch((err) => console.error("[Globe] failed to load react-globe.gl", err));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Track container size for responsive canvas sizing.
   useEffect(() => {
@@ -53,8 +63,7 @@ export default function Globe({ locations, highlightId, onHover, onSelect, focus
       controls.minDistance = 180;
       controls.maxDistance = 600;
     }
-    // Initial camera altitude
-    g.pointOfView({ lat: 20, lng: 0, altitude: 2.4 }, 0);
+    g.pointOfView?.({ lat: 20, lng: 0, altitude: 2.4 }, 0);
   }, [ready]);
 
   // Fly to focus target when requested.
@@ -62,17 +71,19 @@ export default function Globe({ locations, highlightId, onHover, onSelect, focus
     if (!ready || !focus) return;
     const g = globeRef.current;
     if (!g) return;
-    g.pointOfView({ lat: focus.lat, lng: focus.lng, altitude: focus.altitude ?? 1.2 }, 1200);
-    // Pause auto-rotate briefly when focusing.
+    g.pointOfView?.({ lat: focus.lat, lng: focus.lng, altitude: focus.altitude ?? 1.2 }, 1200);
     const controls = g.controls?.();
     if (controls) {
       controls.autoRotate = false;
-      const t = setTimeout(() => (controls.autoRotate = true), 6000);
+      const t = setTimeout(() => {
+        if (globeRef.current?.controls?.()) {
+          globeRef.current.controls().autoRotate = true;
+        }
+      }, 6000);
       return () => clearTimeout(t);
     }
   }, [focus, ready]);
 
-  // Memoize point data shape the way react-globe.gl wants it.
   const pointsData = useMemo(
     () =>
       locations.map((l) => ({
@@ -85,7 +96,7 @@ export default function Globe({ locations, highlightId, onHover, onSelect, focus
 
   return (
     <div ref={wrapperRef} className="relative h-full w-full">
-      {size.width > 0 && size.height > 0 && (
+      {GlobeGL && size.width > 0 && size.height > 0 ? (
         <GlobeGL
           ref={globeRef}
           width={size.width}
@@ -110,14 +121,14 @@ export default function Globe({ locations, highlightId, onHover, onSelect, focus
             onSelect?.(pt);
             const g = globeRef.current;
             if (g) {
-              g.pointOfView({ lat: pt.lat, lng: pt.lng, altitude: 0.9 }, 1000);
+              g.pointOfView?.({ lat: pt.lat, lng: pt.lng, altitude: 0.9 }, 1000);
               const controls = g.controls?.();
               if (controls) controls.autoRotate = false;
             }
           }}
           onGlobeReady={() => setReady(true)}
         />
-      )}
+      ) : null}
     </div>
   );
 }

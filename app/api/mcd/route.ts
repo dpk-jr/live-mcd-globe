@@ -4,10 +4,10 @@ import { FALLBACK_LOCATIONS } from "@/lib/fallback-locations";
 import type { McDonaldsResponse } from "@/lib/types";
 
 export const runtime = "nodejs";
-// ISR-style caching for the route; the fetch itself is uncached and we set
-// Cache-Control below so Vercel's edge can serve repeat hits cheaply.
-export const revalidate = 21600; // 6 hours
-export const dynamic = "force-static";
+// The handler reads `request.url` (for ?fallback=1), so it is inherently
+// dynamic. Do not set `revalidate` or `force-static` here — caching is
+// handled explicitly via the Cache-Control headers returned below, which
+// Vercel's edge respects.
 
 const DEFAULT_OVERPASS = "https://overpass-api.de/api/interpreter";
 const MIRRORS = [

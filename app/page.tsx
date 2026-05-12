@@ -6,18 +6,25 @@ import Hud from "@/components/Hud";
 import { useLocations } from "@/lib/useLocations";
 import type { McDonaldsLocation } from "@/lib/types";
 
-// Load the heavy Globe component on the client only.
+// Outer next/dynamic keeps the Globe tree out of SSR entirely.
+// The inner Globe component also lazy-imports react-globe.gl in an effect
+// so the three.js bundle is only requested on the client.
 const Globe = dynamic(() => import("@/components/Globe"), { ssr: false });
+
+type FocusTarget = { lat: number; lng: number; altitude?: number; nonce: number };
 
 export default function HomePage() {
   const { data, loading, error } = useLocations();
   const [hovered, setHovered] = useState<McDonaldsLocation | null>(null);
   const [selected, setSelected] = useState<McDonaldsLocation | null>(null);
-  const [focus, setFocus] = useState<{ lat: number; lng: number; altitude?: number } | null>(null);
+  const [focus, setFocus] = useState<FocusTarget | null>(null);
 
   const handleSelect = useCallback((loc: McDonaldsLocation | null) => {
     setSelected(loc);
-    if (loc) setFocus({ lat: loc.lat, lng: loc.lng, altitude: 0.9 });
+    if (loc) {
+      // Nonce forces a new focus even if the user re-selects the same point.
+      setFocus({ lat: loc.lat, lng: loc.lng, altitude: 0.9, nonce: Date.now() });
+    }
   }, []);
 
   return (
